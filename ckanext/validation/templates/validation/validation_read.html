@@ -62,8 +62,9 @@
           {% endif %}
         </div>
         <div>{{ _('Validation timestamp:') }} <em>{{ h.render_datetime(resource.validation_timestamp, with_hours=True) }}</em></div>
-        {% if validation.report %}
-        <div>{{ _('Duration:') }} <em>{{ validation.report["stats"]["seconds"] }}s</em></div>
+        {# (canada fork only): fix no stats #}
+        {% if validation.report and validation.report.stats and validation.report.stats.seconds %}
+          <div>{{ _('Duration:') }} <em>{{ validation.report["stats"]["seconds"] }}s</em></div>
         {% endif %}
         {% if can_edit %}
           <div>

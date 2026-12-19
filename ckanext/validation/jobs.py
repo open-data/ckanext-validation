@@ -4,10 +4,17 @@ import logging
 import datetime
 import json
 import re
+# (canada fork only): open_canada_id support
+import traceback
 
 import requests
 from sqlalchemy.orm.exc import NoResultFound
-from frictionless import validate, system, Report, Schema, Dialect, Check, i18n
+# (canada fork only): open_canada_id support
+from frictionless import (
+    validate, system, Report, Schema, Dialect,
+    Check, i18n, transform, Pipeline, Resource,
+    __version__ as frictionless_version
+)
 
 from ckan.model import Session
 
@@ -86,6 +93,24 @@ def run_validation_job(resource, skip_xloader=False):  # (canada fork only): ski
 
     _format = resource['format'].lower()
 
+    # (canada fork only): open_canada_id support
+    recomb_edit_using__id = False
+    if 'recombinant_published_resource_chromo' in t.h:
+        chromo = t.h.recombinant_published_resource_chromo(resource['id'])
+        if chromo:
+            recomb_edit_using__id = chromo.get('edit_using__id', False)
+    recomb_edit_using__id = True  # DEV
+
+    if recomb_edit_using__id:
+        if static_options:
+            if 'steps' not in static_options:
+                static_options['steps'] = []
+            static_options['steps'].append({'type': 'field-remove', 'names': ['_id']})
+        else:
+            if 'steps' not in options:
+                options['steps'] = []
+            options['steps'].append({'type': 'field-remove', 'names': ['_id']})
+
     # (canada fork only): add support for static validation options.
     #                     do NOT set options=static_options to prevent it
     #                     from being saved in the resource_patch.
@@ -99,7 +124,7 @@ def run_validation_job(resource, skip_xloader=False):  # (canada fork only): ski
         report = report.to_dict()
 
     # (canada fork only): i18n support
-    for lang, _report in  report.items():
+    for _lang, _report in  report.items():
         if 'tasks' in _report:
             for table in _report['tasks']:
                 # (canada fork only): hide CloudStorage URLs
@@ -212,10 +237,70 @@ def _validate_table(source, _format='csv', schema=None, **options):
         options['checks'] = checklist
 
     with system.use_context(**frictionless_context):
+        # (canada fork only): open_canada_id support
+        steps = options.pop('steps', None)
+        _errored = False
+        _err_msg = t._('Something went wrong.')
+        _err_desc = t._('An unexpected error occurred while validating the data. Please contact support.')
+        _err_report = {
+            'errors': [],
+            'stats': {
+                'errors': 1,
+                'seconds': 0.001,
+                'tasks': 1,
+                'warnings': 0,
+            },
+            'tasks': [{
+                'valid': False,
+                'scope': [],
+                'partial': False,
+                'stats': {
+                    'errors': 1,
+                    'seconds': 0.001,
+                },
+                'errors': [{
+                    'code': 'general-error',
+                    'name': _err_msg,
+                    'tags': [],
+                    'note': _err_desc,
+                    'message': _err_msg,
+                    'description': _err_desc,
+                    'type': 'general-error',
+                    'title': _err_msg,
+                    'labels': [],
+                    'rowNumbers': [],
+                }],
+            }],
+            'valid': False,
+            'warnings': [],
+        }
+        # try:
+        #     resource = Resource(source)
+        # except Exception as e:
+        #     log.error(traceback.format_exc())
+        #     log.error(e)
+        #     _errored = True
+        if steps and not _errored:
+            try:
+                pipeline = Pipeline.from_descriptor({'steps': steps})
+                # resource = resource.transform()
+                source = transform(source, steps=steps)
+            except Exception as e:
+                log.error(traceback.format_exc())
+                log.error(e)
+                _errored = True
         for lang in langs:
             # (canada fork only): i18n support
+            if _errored:
+                report[lang] = _err_report
+                continue
             i18n.set_language(lang)
-            report[lang] = validate(source, format=_format, schema=resource_schema, **options).to_dict()  # (canada fork only): to_dict
+            try:
+                report[lang] = validate(source, format=_format, schema=resource_schema, **options).to_dict()  # (canada fork only): to_dict
+            except Exception as e:
+                log.error(traceback.format_exc())
+                log.error(e)
+                report[lang] = _err_report
         log.debug('Validating source: %s', source)
 
     return report
