@@ -15,3 +15,8 @@
 .frictionless-components-report .error-details .error-list-heading{
   display: none !important;
 }
+
+/* (canada fork only): fatal error reports */
+.frictionless-general-error div.table-view{
+  display: none !important;
+}

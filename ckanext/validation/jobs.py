@@ -240,70 +240,80 @@ def _validate_table(source, _format='csv', schema=None, **options):
         # (canada fork only): open_canada_id support
         steps = options.pop('steps', None)
         _errored = False
-        _err_msg = t._('Something went wrong.')
-        _err_desc = t._('An unexpected error occurred while validating the data. Please contact support.')
-        _err_report = {
-            'errors': [],
-            'stats': {
-                'errors': 1,
-                'seconds': 0.001,
-                'tasks': 1,
-                'warnings': 0,
-            },
-            'tasks': [{
-                'valid': False,
-                'scope': [],
-                'partial': False,
-                'stats': {
-                    'errors': 1,
-                    'seconds': 0.001,
-                },
-                'errors': [{
-                    'code': 'general-error',
-                    'name': _err_msg,
-                    'tags': [],
-                    'note': _err_desc,
-                    'message': _err_msg,
-                    'description': _err_desc,
-                    'type': 'general-error',
-                    'title': _err_msg,
-                    'labels': [],
-                    'rowNumbers': [],
-                }],
-            }],
-            'valid': False,
-            'warnings': [],
-        }
-        # try:
-        #     resource = Resource(source)
-        # except Exception as e:
-        #     log.error(traceback.format_exc())
-        #     log.error(e)
-        #     _errored = True
+        try:
+            resource = Resource(source)
+        except Exception as e:
+            log.error(traceback.format_exc())
+            log.error(e)
+            _errored = True
         if steps and not _errored:
             try:
                 pipeline = Pipeline.from_descriptor({'steps': steps})
-                # resource = resource.transform()
-                source = transform(source, steps=steps)
+                resource = resource.transform(pipeline)
+                # source = transform(source, steps=steps)
             except Exception as e:
                 log.error(traceback.format_exc())
                 log.error(e)
                 _errored = True
         for lang in langs:
             # (canada fork only): i18n support
-            if _errored:
-                report[lang] = _err_report
-                continue
             i18n.set_language(lang)
+            if _errored:
+                report[lang] = _get_error_report_dict()
+                continue
             try:
-                report[lang] = validate(source, format=_format, schema=resource_schema, **options).to_dict()  # (canada fork only): to_dict
+                report[lang] = validate(resource, format=_format, schema=resource_schema, **options).to_dict()  # (canada fork only): to_dict
             except Exception as e:
                 log.error(traceback.format_exc())
                 log.error(e)
-                report[lang] = _err_report
+                report[lang] = _get_error_report_dict()
         log.debug('Validating source: %s', source)
 
     return report
+
+
+# (canada fork only): open_canada_id support
+def _get_error_report_dict():
+    """
+    Return a mock error report for unexpected Python Exceptions.
+    """
+    _err_msg = t._('Something went wrong.')
+    _err_desc = t._('An unexpected error occurred while validating the data. Please contact support.')
+    return {
+        'errors': [],
+        'stats': {
+            'errors': 1,
+            'seconds': 0.001,
+            'tasks': 1,
+            'warnings': 0,
+        },
+        'tasks': [{
+            'name': 'validation',
+            'type': 'table',
+            'labels': [],
+            'valid': False,
+            'scope': [],
+            'partial': False,
+            'stats': {
+                'errors': 1,
+                'seconds': 0.001,
+            },
+            'warnings': [],
+            'errors': [{
+                'code': 'general-error',
+                'name': _err_msg,
+                'tags': [],
+                'note': _err_desc,
+                'message': _err_msg,
+                'description': _err_desc,
+                'type': 'general-error',
+                'title': _err_msg,
+                'labels': [],
+                'rowNumbers': [],
+            }],
+        }],
+        'warnings': [],
+    }
 
 
 def _get_site_user_api_key():

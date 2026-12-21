@@ -81,6 +81,10 @@
   </div>
   {% if validation.report %}
       {# (canada fork only): dump json #}
+      {# (canada fork only): sanitize report for frictionless JS #}
+      {% if 'valid' not in validation.report %}
+        {% do validation.report.update({'valid': false}) %}
+      {% endif %}
       <div id="report" {% if h.bootstrap_version() == '2' %}class="bs2"{% endif %} data-module="validation-report" data-module-report="{{ h.dump_json_value(validation.report) }}"></div>
   {% endif %}
   {% if h.use_webassets() %}
