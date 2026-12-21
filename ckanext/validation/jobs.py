@@ -12,8 +12,7 @@ from sqlalchemy.orm.exc import NoResultFound
 # (canada fork only): open_canada_id support
 from frictionless import (
     validate, system, Report, Schema, Dialect,
-    Check, i18n, transform, Pipeline, Resource,
-    __version__ as frictionless_version
+    Check, i18n, Pipeline, Resource
 )
 
 from ckan.model import Session
@@ -99,7 +98,6 @@ def run_validation_job(resource, skip_xloader=False):  # (canada fork only): ski
         chromo = t.h.recombinant_published_resource_chromo(resource['id'])
         if chromo:
             recomb_edit_using__id = chromo.get('edit_using__id', False)
-    recomb_edit_using__id = True  # DEV
 
     if recomb_edit_using__id:
         if static_options:
