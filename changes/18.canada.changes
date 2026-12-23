@@ -1,0 +1,1 @@
+Now uses the Frictionless `Resource` class to load the source file into a memory state (without seeking issues) instead of downloading the file twice (once for English, once for French). This speeds the Validation run by 100%.

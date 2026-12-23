@@ -1,0 +1,1 @@
+Fixed a major issue where the Validation run would silently fail during any type of unexpected Python exception. This now displays the proper error badge and validation state along with an error description that something went wrong and to contact support.
