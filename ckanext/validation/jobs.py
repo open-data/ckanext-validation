@@ -94,8 +94,8 @@ def run_validation_job(resource, skip_xloader=False):  # (canada fork only): ski
 
     # (canada fork only): open_canada_id support
     recomb_edit_using__id = False
-    if 'recombinant_published_resource_chromo' in t.h:
-        chromo = t.h.recombinant_published_resource_chromo(resource['id'])
+    if 'get_recombinant_chromo_by_resource_id' in t.h:
+        chromo = t.h.get_recombinant_chromo_by_resource_id(resource['id'])
         if chromo:
             recomb_edit_using__id = chromo.get('edit_using__id', False)
 
